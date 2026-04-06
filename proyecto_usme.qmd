@@ -1,0 +1,121 @@
+---
+title: "Integración de datos satelitales de Google Earth Engine, LiDAR y fotografías aéreas históricas para la identificación de áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C."
+author: "Gabriela Caro León"
+date: last-modified
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    theme: lux
+bibliography: referencias.bib
+lang: es
+---
+---
+title: "Integración de datos satelitales de Google Earth Engine, LiDAR y fotografías aéreas históricas para la identificación de áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C."
+author: "Gabriela Caro León"
+date: "2025"
+lang: es
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-title: "Contenido"
+    theme: cosmo
+    number-sections: true
+  pdf:
+    toc: true
+    number-sections: true
+    geometry: margin=2.5cm
+bibliography: referencias.bib
+---
+
+## Introducción y Justificación
+
+El presente proyecto tiene como objetivo integrar datos satelitales multiespectrales de acceso abierto con información LiDAR y fotografías aéreas históricas, con el fin de identificar áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C. Así mismo, busca comparar el uso de imágenes satelitales de acceso libre con datos de acceso restringido, evaluando la información obtenida, así como sus limitaciones y alcances.
+
+Para el desarrollo del trabajo se emplearon los servicios de Google Earth Engine debido a la facilidad que ofrece para el acceso y manejo de fuentes de sensores remotos, permitiendo la identificación de zonas con potencial arqueológico [@Valente2024]. Se utilizaron diversos conjuntos de datos, principalmente Sentinel-2 y los índices espectrales derivados, los cuales permiten procesar imágenes minimizando los efectos adversos sobre la visibilidad de los sitios causados por factores como la vegetación y los cultivos.
+
+De manera complementaria, se incorporaron datos de acceso restringido obtenidos en el marco de un proyecto de investigación paralelo, con el propósito de contrastar los resultados y evaluar sus limitaciones. En este caso, se emplearon datos LiDAR provenientes de un levantamiento realizado en 2023 en el contexto de un proyecto de arqueología preventiva en la zona de estudio [@DelCairo2024]. Adicionalmente, se integró información proveniente de fotografías aéreas suministradas por el Instituto Geográfico Agustín Codazzi, con el fin de contar con una fuente complementaria para analizar el contexto y los usos del suelo en la zona. Estas imágenes fueron georreferenciadas e incorporadas en un sistema de información geográfica.
+
+La necesidad de generar nuevos métodos de precisión para identificar y delimitar áreas con alto potencial arqueológico es la principal problemática de esta investigación. Por un lado, la prospección arqueológica convencional presenta limitaciones importantes: requiere equipos especializados costosos y una logística de campo que prolonga considerablemente los tiempos de ejecución. A esto se suman las condiciones propias del área de estudio, donde la densa cobertura vegetal y la intervención antrópica moderna dificultan la detección de anomalías del suelo mediante recorridos de campo tradicionales.
+
+La integración de distintas fuentes de información de las ciencias de la información geográfica y la percepción remota ofrece una solución metodológica pertinente a este problema. Por un lado, varias de estas fuentes son de libre acceso; por otro, permiten distinguir anomalías del suelo superficial e identificar patrones topográficos y antrópicos, lo que facilita la delimitación de áreas de interés y reduce significativamente los costos asociados a la prospección arqueológica tradicional.
+
+## Revisión Bibliográfica Preliminar
+
+El uso de los sensores remotos en arqueología ha tenido una acogida relevante en los últimos años en los diferentes campos de acción de la disciplina. Algunas de las técnicas más utilizadas han sido las fotografías aéreas, las imágenes satelitales y las técnicas geofísicas, las cuales se han constituido como herramientas importantes para el diagnóstico, la prospección, la detección de hallazgos, el monitoreo y la generación de conocimiento arqueológico [@Herndon2023]. La importancia de la aplicación de este tipo de análisis es cada vez mayor en la investigación arqueológica, ya que genera diversidad de información y documentación en relación, por ejemplo, con las coberturas y usos del suelo, uno de los elementos más relevantes en el campo de la investigación patrimonial para identificar posibles contextos arqueológicos de importancia histórica y sociocultural [@Chad2019].
+
+En los últimos años se han incorporado otras herramientas, como Google Earth Engine (GEE), una plataforma de referencia para el procesamiento de grandes volúmenes de datos satelitales. Esta plataforma ha sido utilizada para identificar sitios arqueológicos; tal es el caso de @Valente2024, quienes procesaron 157 imágenes Landsat 5, 176 Landsat 7 y 31 Sentinel-2 en GEE para el Kurdistán Iraquí, identificando 67 sitios arqueológicos nuevos en 356 km². Su metodología central fue la composición por mediana de series temporales filtradas al período de mayor visibilidad del suelo, complementada con el índice IB~4,B8~ = B4/(B4−B8), que demostró ser más efectivo que el NDVI para resaltar anomalías del suelo de origen arqueológico. Adicionalmente, @Titolo2021 y @Agapiou2020 demostraron la utilidad del análisis multitemporal en GEE para monitorear sitios arqueológicos bajo condiciones ambientales cambiantes y en contextos de alta cobertura vegetal.
+
+En cuanto al uso de datos LiDAR, estos han sido ampliamente empleados en estudios de arqueología del paisaje para la detección de estructuras bajo cobertura vegetal [@GonzalezRuibal2018]. Como ejemplo, @Rodriguez2011 realizó el procesamiento del MDT LiDAR mediante derivados topográficos ---hillshade multidireccional, pendiente e Índice de Posición Topográfica--- para identificar rasgos con precisión centimétrica en el contexto andino colombiano.
+
+En cuanto al uso de la fotografía aérea en los estudios de arqueología, ha sido ampliamente utilizada para estudiar la evolución del paisaje e indagar respecto a sus transformaciones de origen antrópico, que no siempre son visibles desde el suelo o a baja altura de observación. Según @Cerda2008, la fotografía aérea ofrece más ventajas en el estudio multitemporal ya que permite la comparación de registros de vuelos históricos. Por otro lado, las escalas más recomendables para los estudios arqueológicos son de 1:50.000, ya que ofrecen mayor detalle y permiten delimitar las zonas de estudio y planificar la prospección, ya sea identificando señales de acción antrópica no detectables a nivel superficial o permitiendo apreciar cambios sustanciales en la formación del paisaje, tales como infraestructuras, construcciones, ampliaciones y superficies cultivadas [@Cerda2008].
+
+## Objetivos
+
+### Objetivo General
+
+Integrar datos satelitales multiespectrales de acceso abierto, datos LiDAR y fotografías aéreas históricas para el reconocimiento de sitios arqueológicos en el área protegida Parque Arqueológico de Usme, Bogotá D.C.
+
+### Objetivos Específicos
+
+- Analizar datos satelitales multiespectrales de acceso abierto mediante Google Earth Engine para la detección de anomalías asociadas a potencial arqueológico.
+- Procesar datos LiDAR para la identificación de rasgos morfológicos relacionados con posibles estructuras arqueológicas.
+- Georreferenciar fotografías aéreas históricas para su integración espacial y análisis comparativo.
+- Evaluar los alcances y limitaciones de las diferentes fuentes de información en la identificación de zonas con potencial arqueológico en el Parque Arqueológico de Usme.
+
+## Área de Estudio
+
+El área de estudio se localiza en el predio denominado Hacienda El Carmen, el cual se extiende en el espacio catastral La Requilina, en El Uval Rural, al sur del Distrito Capital, en la vertiente derecha (u oriental) del río Tunjuelo. En el flanco occidental, el terreno linda con la desembocadura de la quebrada Aguadulce, la cual discurre a través de una porción al sur y suroeste de la propiedad. Hacia el norte, la delimitación se encuentra con la Quebrada de Fucha, mientras que en la dirección oriental se extiende hasta la desembocadura de la quebrada La Requilina en la Quebrada de Fucha [@DelCairo2024].
+
+Su extensión superficial, cubierta por tres lotes identificados con las cédulas catastrales 002632031600000000, 002632031700000000 y 002632031800000000, congrega 29,3 hectáreas. El predio está tallado entre los 2.764 m.s.n.m. al tope sur del predio, y los 2.672 m.s.n.m. en la franja más baja, justo en el punto donde la quebrada Aguadulce entrega sus aguas a la quebrada de Fucha [@Rodriguez2011].
+
+![Mapa base del área de estudio](mapa_area_estudio.jpeg){fig-cap="Localización del área de estudio en la Localidad de Usme, Bogotá D.C."}
+
+## Fuentes de Datos
+
+El proyecto utiliza cuatro fuentes de datos diferenciadas por su naturaleza, nivel de acceso y forma de adquisición:
+
+| Fuente | Dataset / API | Acceso | Resolución | Uso |
+|--------|--------------|--------|------------|-----|
+| Sentinel-2 | COPERNICUS/S2_SR_HARMONIZED | Abierto | 10 m | Índices: NDVI, IB, BSI |
+| MODIS | MCD43A4_006_NDVI/NDWI | Abierto | 500 m | Análisis estacional |
+| LiDAR (MDT) | Levantamiento 2021 - Usme | Restringido | < 1 m | Hillshade, TPI, drenaje |
+| Fotos IGAC | Aerofotografía A1997 (~1936) | Restringido | Variable | Análisis retrogresivo |
+
+: Fuentes de datos empleadas en el proyecto {#tbl-fuentes}
+
+## Metodología
+
+La metodología integra tres etapas de procesamiento paralelas en dos plataformas: Google Earth Engine (API JavaScript) para el procesamiento satelital, y QGIS 3.x con GRASS GIS para el análisis espacial local. La integración final se realiza en QGIS mediante superposición de capas para identificar Regiones de Interés (ROIs) con potencial arqueológico.
+
+### MODIS — Análisis estacional
+
+Se procesó la serie temporal MODIS NDVI/NDWI (2018–2023) en GEE calculando el promedio mensual sobre el polígono de estudio mediante `ee.ImageCollection` filtrada por `calendarRange` y reducida con `mean()`. El análisis confirmó enero-abril como el período de menor NDVI y mayor exposición del suelo, adaptando la metodología de @Valente2024 al régimen bimodal del contexto andino colombiano.
+
+### Sentinel-2 — Procesamiento multitemporal e índices
+
+Se utilizó la colección `COPERNICUS/S2_SR_HARMONIZED` filtrada a: (i) extensión del polígono de estudio, (ii) enero-abril 2018–2023, (iii) `CLOUDY_PIXEL_PERCENTAGE < 20%`, con enmascaramiento adicional por banda QA60. Se calculó la mediana temporal por banda y sobre el composito se aplicaron cuatro índices:
+
+- **NDVI** = (B8−B4)/(B8+B4): detección de marcas de cultivo sobre restos enterrados.
+- **IB~4,B8~** = B4/(B4−B8+0,0001): índice de @Valente2024 con corrección de división por cero.
+- **IB_SWIR** = B11/(B11+B4+0,0001): adaptación con banda SWIR para penetrar la vegetación andina.
+- **BSI** = (B11+B4−B8−B2)/(B11+B4+B8+B2+0,0001): índice de suelo expuesto, el de mayor contraste en el área.
+
+La exportación se realizó con `Export.image.toDrive()` aplicando `.toFloat()` para resolver el error de incompatibilidad de tipos Float32/Float64.
+
+### Procesamiento LiDAR
+
+El MDT (95 MB) fue recortado al polígono de estudio (13 MB) en QGIS. Se generaron tres hillshades desde azimuts 315°, 45° y 90° con Factor Z=2. La red de drenaje se derivó con `r.watershed` de GRASS GIS (threshold=500) y se vectorizó con `r.to.vect`, generando un buffer de 200 m como criterio de proximidad a fuentes de agua.
+
+### Georreferenciación de fotografías aéreas
+
+Las fotografías del IGAC fueron georreferenciadas en QGIS mediante GCPs por comparación con cartografía catastral actual, aplicando transformación polinomial de segundo orden y verificando el RMSE.
+
+### Integración final — Clasificación de ROIs
+
+La integración en QGIS superpone los productos de las tres fuentes con opacidades ajustadas (50-60%) sobre Google Satellite. Las ROIs se registran en una capa vectorial de puntos con atributos: ID_ROI, Fuente, Potencial (Alto/Medio/Bajo), Morfología y Observaciones. La clasificación de potencial se determina por la convergencia de evidencias entre fuentes.
+
+## Referencias

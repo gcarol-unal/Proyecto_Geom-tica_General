@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Gabriela Caro León">
+<meta name="dcterms.date" content="2025-01-01">
+
+<title>Integración de datos satelitales de Google Earth Engine, LiDAR y fotografías aéreas históricas para la identificación de áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C.</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="proyecto_usme_files/libs/clipboard/clipboard.min.js"></script>
+<script src="proyecto_usme_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="proyecto_usme_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="proyecto_usme_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="proyecto_usme_files/libs/quarto-html/popper.min.js"></script>
+<script src="proyecto_usme_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="proyecto_usme_files/libs/quarto-html/anchor.min.js"></script>
+<link href="proyecto_usme_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="proyecto_usme_files/libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="proyecto_usme_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="proyecto_usme_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="proyecto_usme_files/libs/bootstrap/bootstrap-4d7f0bce1131f3e5f9547cd857cfbfc8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Contenido</h2>
+   
+  <ul>
+  <li><a href="#introducción-y-justificación" id="toc-introducción-y-justificación" class="nav-link active" data-scroll-target="#introducción-y-justificación"><span class="header-section-number">1</span> Introducción y Justificación</a></li>
+  <li><a href="#revisión-bibliográfica-preliminar" id="toc-revisión-bibliográfica-preliminar" class="nav-link" data-scroll-target="#revisión-bibliográfica-preliminar"><span class="header-section-number">2</span> Revisión Bibliográfica Preliminar</a></li>
+  <li><a href="#objetivos" id="toc-objetivos" class="nav-link" data-scroll-target="#objetivos"><span class="header-section-number">3</span> Objetivos</a>
+  <ul class="collapse">
+  <li><a href="#objetivo-general" id="toc-objetivo-general" class="nav-link" data-scroll-target="#objetivo-general"><span class="header-section-number">3.1</span> Objetivo General</a></li>
+  <li><a href="#objetivos-específicos" id="toc-objetivos-específicos" class="nav-link" data-scroll-target="#objetivos-específicos"><span class="header-section-number">3.2</span> Objetivos Específicos</a></li>
+  </ul></li>
+  <li><a href="#área-de-estudio" id="toc-área-de-estudio" class="nav-link" data-scroll-target="#área-de-estudio"><span class="header-section-number">4</span> Área de Estudio</a></li>
+  <li><a href="#fuentes-de-datos" id="toc-fuentes-de-datos" class="nav-link" data-scroll-target="#fuentes-de-datos"><span class="header-section-number">5</span> Fuentes de Datos</a></li>
+  <li><a href="#metodología" id="toc-metodología" class="nav-link" data-scroll-target="#metodología"><span class="header-section-number">6</span> Metodología</a>
+  <ul class="collapse">
+  <li><a href="#modis-análisis-estacional" id="toc-modis-análisis-estacional" class="nav-link" data-scroll-target="#modis-análisis-estacional"><span class="header-section-number">6.1</span> MODIS — Análisis estacional</a></li>
+  <li><a href="#sentinel-2-procesamiento-multitemporal-e-índices" id="toc-sentinel-2-procesamiento-multitemporal-e-índices" class="nav-link" data-scroll-target="#sentinel-2-procesamiento-multitemporal-e-índices"><span class="header-section-number">6.2</span> Sentinel-2 — Procesamiento multitemporal e índices</a></li>
+  <li><a href="#procesamiento-lidar" id="toc-procesamiento-lidar" class="nav-link" data-scroll-target="#procesamiento-lidar"><span class="header-section-number">6.3</span> Procesamiento LiDAR</a></li>
+  <li><a href="#georreferenciación-de-fotografías-aéreas" id="toc-georreferenciación-de-fotografías-aéreas" class="nav-link" data-scroll-target="#georreferenciación-de-fotografías-aéreas"><span class="header-section-number">6.4</span> Georreferenciación de fotografías aéreas</a></li>
+  <li><a href="#integración-final-clasificación-de-rois" id="toc-integración-final-clasificación-de-rois" class="nav-link" data-scroll-target="#integración-final-clasificación-de-rois"><span class="header-section-number">6.5</span> Integración final — Clasificación de ROIs</a></li>
+  </ul></li>
+  <li><a href="#referencias" id="toc-referencias" class="nav-link" data-scroll-target="#referencias"><span class="header-section-number">7</span> Referencias</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Otros formatos</h2><ul><li><a href="proyecto_usme.pdf"><i class="bi bi-file-pdf"></i>PDF</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Integración de datos satelitales de Google Earth Engine, LiDAR y fotografías aéreas históricas para la identificación de áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C.</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Autor/a</div>
+    <div class="quarto-title-meta-contents">
+             <p>Gabriela Caro León </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Fecha de publicación</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2025</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introducción-y-justificación" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introducción-y-justificación"><span class="header-section-number">1</span> Introducción y Justificación</h2>
+<p>El presente proyecto tiene como objetivo integrar datos satelitales multiespectrales de acceso abierto con información LiDAR y fotografías aéreas históricas, con el fin de identificar áreas con potencial arqueológico en el Parque Arqueológico de Usme, Bogotá D.C. Así mismo, busca comparar el uso de imágenes satelitales de acceso libre con datos de acceso restringido, evaluando la información obtenida, así como sus limitaciones y alcances.</p>
+<p>Para el desarrollo del trabajo se emplearon los servicios de Google Earth Engine debido a la facilidad que ofrece para el acceso y manejo de fuentes de sensores remotos, permitiendo la identificación de zonas con potencial arqueológico <span class="citation" data-cites="Valente2024">(<a href="#ref-Valente2024" role="doc-biblioref">Valente, Maset, y Iamoni 2024</a>)</span>. Se utilizaron diversos conjuntos de datos, principalmente Sentinel-2 y los índices espectrales derivados, los cuales permiten procesar imágenes minimizando los efectos adversos sobre la visibilidad de los sitios causados por factores como la vegetación y los cultivos.</p>
+<p>De manera complementaria, se incorporaron datos de acceso restringido obtenidos en el marco de un proyecto de investigación paralelo, con el propósito de contrastar los resultados y evaluar sus limitaciones. En este caso, se emplearon datos LiDAR provenientes de un levantamiento realizado en 2023 en el contexto de un proyecto de arqueología preventiva en la zona de estudio <span class="citation" data-cites="DelCairo2024">(<a href="#ref-DelCairo2024" role="doc-biblioref">Del Cairo y Caro 2024</a>)</span>. Adicionalmente, se integró información proveniente de fotografías aéreas suministradas por el Instituto Geográfico Agustín Codazzi, con el fin de contar con una fuente complementaria para analizar el contexto y los usos del suelo en la zona. Estas imágenes fueron georreferenciadas e incorporadas en un sistema de información geográfica.</p>
+<p>La necesidad de generar nuevos métodos de precisión para identificar y delimitar áreas con alto potencial arqueológico es la principal problemática de esta investigación. Por un lado, la prospección arqueológica convencional presenta limitaciones importantes: requiere equipos especializados costosos y una logística de campo que prolonga considerablemente los tiempos de ejecución. A esto se suman las condiciones propias del área de estudio, donde la densa cobertura vegetal y la intervención antrópica moderna dificultan la detección de anomalías del suelo mediante recorridos de campo tradicionales.</p>
+<p>La integración de distintas fuentes de información de las ciencias de la información geográfica y la percepción remota ofrece una solución metodológica pertinente a este problema. Por un lado, varias de estas fuentes son de libre acceso; por otro, permiten distinguir anomalías del suelo superficial e identificar patrones topográficos y antrópicos, lo que facilita la delimitación de áreas de interés y reduce significativamente los costos asociados a la prospección arqueológica tradicional.</p>
+</section>
+<section id="revisión-bibliográfica-preliminar" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="revisión-bibliográfica-preliminar"><span class="header-section-number">2</span> Revisión Bibliográfica Preliminar</h2>
+<p>El uso de los sensores remotos en arqueología ha tenido una acogida relevante en los últimos años en los diferentes campos de acción de la disciplina. Algunas de las técnicas más utilizadas han sido las fotografías aéreas, las imágenes satelitales y las técnicas geofísicas, las cuales se han constituido como herramientas importantes para el diagnóstico, la prospección, la detección de hallazgos, el monitoreo y la generación de conocimiento arqueológico <span class="citation" data-cites="Herndon2023">(<a href="#ref-Herndon2023" role="doc-biblioref">Herndon et&nbsp;al. 2023</a>)</span>. La importancia de la aplicación de este tipo de análisis es cada vez mayor en la investigación arqueológica, ya que genera diversidad de información y documentación en relación, por ejemplo, con las coberturas y usos del suelo, uno de los elementos más relevantes en el campo de la investigación patrimonial para identificar posibles contextos arqueológicos de importancia histórica y sociocultural <span class="citation" data-cites="Chad2019">(<a href="#ref-Chad2019" role="doc-biblioref">Chad 2019</a>)</span>.</p>
+<p>En los últimos años se han incorporado otras herramientas, como Google Earth Engine (GEE), una plataforma de referencia para el procesamiento de grandes volúmenes de datos satelitales. Esta plataforma ha sido utilizada para identificar sitios arqueológicos; tal es el caso de <span class="citation" data-cites="Valente2024">Valente, Maset, y Iamoni (<a href="#ref-Valente2024" role="doc-biblioref">2024</a>)</span>, quienes procesaron 157 imágenes Landsat 5, 176 Landsat 7 y 31 Sentinel-2 en GEE para el Kurdistán Iraquí, identificando 67 sitios arqueológicos nuevos en 356 km². Su metodología central fue la composición por mediana de series temporales filtradas al período de mayor visibilidad del suelo, complementada con el índice IB<sub>4,B8</sub> = B4/(B4−B8), que demostró ser más efectivo que el NDVI para resaltar anomalías del suelo de origen arqueológico. Adicionalmente, <span class="citation" data-cites="Titolo2021">Titolo (<a href="#ref-Titolo2021" role="doc-biblioref">2021</a>)</span> y <span class="citation" data-cites="Agapiou2020">Agapiou (<a href="#ref-Agapiou2020" role="doc-biblioref">2020</a>)</span> demostraron la utilidad del análisis multitemporal en GEE para monitorear sitios arqueológicos bajo condiciones ambientales cambiantes y en contextos de alta cobertura vegetal.</p>
+<p>En cuanto al uso de datos LiDAR, estos han sido ampliamente empleados en estudios de arqueología del paisaje para la detección de estructuras bajo cobertura vegetal <span class="citation" data-cites="GonzalezRuibal2018">(<a href="#ref-GonzalezRuibal2018" role="doc-biblioref">González-Ruibal y Ayán Vila 2018</a>)</span>. Como ejemplo, <span class="citation" data-cites="Rodriguez2011">Rodríguez et&nbsp;al. (<a href="#ref-Rodriguez2011" role="doc-biblioref">2011</a>)</span> realizó el procesamiento del MDT LiDAR mediante derivados topográficos —hillshade multidireccional, pendiente e Índice de Posición Topográfica— para identificar rasgos con precisión centimétrica en el contexto andino colombiano.</p>
+<p>En cuanto al uso de la fotografía aérea en los estudios de arqueología, ha sido ampliamente utilizada para estudiar la evolución del paisaje e indagar respecto a sus transformaciones de origen antrópico, que no siempre son visibles desde el suelo o a baja altura de observación. Según <span class="citation" data-cites="Cerda2008">Cerdá (<a href="#ref-Cerda2008" role="doc-biblioref">2008</a>)</span>, la fotografía aérea ofrece más ventajas en el estudio multitemporal ya que permite la comparación de registros de vuelos históricos. Por otro lado, las escalas más recomendables para los estudios arqueológicos son de 1:50.000, ya que ofrecen mayor detalle y permiten delimitar las zonas de estudio y planificar la prospección, ya sea identificando señales de acción antrópica no detectables a nivel superficial o permitiendo apreciar cambios sustanciales en la formación del paisaje, tales como infraestructuras, construcciones, ampliaciones y superficies cultivadas <span class="citation" data-cites="Cerda2008">(<a href="#ref-Cerda2008" role="doc-biblioref">Cerdá 2008</a>)</span>.</p>
+</section>
+<section id="objetivos" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="objetivos"><span class="header-section-number">3</span> Objetivos</h2>
+<section id="objetivo-general" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="objetivo-general"><span class="header-section-number">3.1</span> Objetivo General</h3>
+<p>Integrar datos satelitales multiespectrales de acceso abierto, datos LiDAR y fotografías aéreas históricas para el reconocimiento de sitios arqueológicos en el área protegida Parque Arqueológico de Usme, Bogotá D.C.</p>
+</section>
+<section id="objetivos-específicos" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="objetivos-específicos"><span class="header-section-number">3.2</span> Objetivos Específicos</h3>
+<ul>
+<li>Analizar datos satelitales multiespectrales de acceso abierto mediante Google Earth Engine para la detección de anomalías asociadas a potencial arqueológico.</li>
+<li>Procesar datos LiDAR para la identificación de rasgos morfológicos relacionados con posibles estructuras arqueológicas.</li>
+<li>Georreferenciar fotografías aéreas históricas para su integración espacial y análisis comparativo.</li>
+<li>Evaluar los alcances y limitaciones de las diferentes fuentes de información en la identificación de zonas con potencial arqueológico en el Parque Arqueológico de Usme.</li>
+</ul>
+</section>
+</section>
+<section id="área-de-estudio" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="área-de-estudio"><span class="header-section-number">4</span> Área de Estudio</h2>
+<p>El área de estudio se localiza en el predio denominado Hacienda El Carmen, el cual se extiende en el espacio catastral La Requilina, en El Uval Rural, al sur del Distrito Capital, en la vertiente derecha (u oriental) del río Tunjuelo. En el flanco occidental, el terreno linda con la desembocadura de la quebrada Aguadulce, la cual discurre a través de una porción al sur y suroeste de la propiedad. Hacia el norte, la delimitación se encuentra con la Quebrada de Fucha, mientras que en la dirección oriental se extiende hasta la desembocadura de la quebrada La Requilina en la Quebrada de Fucha <span class="citation" data-cites="DelCairo2024">(<a href="#ref-DelCairo2024" role="doc-biblioref">Del Cairo y Caro 2024</a>)</span>.</p>
+<p>Su extensión superficial, cubierta por tres lotes identificados con las cédulas catastrales 002632031600000000, 002632031700000000 y 002632031800000000, congrega 29,3 hectáreas. El predio está tallado entre los 2.764 m.s.n.m. al tope sur del predio, y los 2.672 m.s.n.m. en la franja más baja, justo en el punto donde la quebrada Aguadulce entrega sus aguas a la quebrada de Fucha <span class="citation" data-cites="Rodriguez2011">(<a href="#ref-Rodriguez2011" role="doc-biblioref">Rodríguez et&nbsp;al. 2011</a>)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="mapa_area_estudio.jpeg" class="img-fluid figure-img"></p>
+<figcaption>Mapa base del área de estudio</figcaption>
+</figure>
+</div>
+</section>
+<section id="fuentes-de-datos" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="fuentes-de-datos"><span class="header-section-number">5</span> Fuentes de Datos</h2>
+<p>El proyecto utiliza cuatro fuentes de datos diferenciadas por su naturaleza, nivel de acceso y forma de adquisición:</p>
+<div id="tbl-fuentes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-fuentes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;1: Fuentes de datos empleadas en el proyecto
+</figcaption>
+<div aria-describedby="tbl-fuentes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 17%">
+<col style="width: 29%">
+<col style="width: 17%">
+<col style="width: 25%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fuente</th>
+<th>Dataset / API</th>
+<th>Acceso</th>
+<th>Resolución</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sentinel-2</td>
+<td>COPERNICUS/S2_SR_HARMONIZED</td>
+<td>Abierto</td>
+<td>10 m</td>
+<td>Índices: NDVI, IB, BSI</td>
+</tr>
+<tr class="even">
+<td>MODIS</td>
+<td>MCD43A4_006_NDVI/NDWI</td>
+<td>Abierto</td>
+<td>500 m</td>
+<td>Análisis estacional</td>
+</tr>
+<tr class="odd">
+<td>LiDAR (MDT)</td>
+<td>Levantamiento 2021 - Usme</td>
+<td>Restringido</td>
+<td>&lt; 1 m</td>
+<td>Hillshade, TPI, drenaje</td>
+</tr>
+<tr class="even">
+<td>Fotos IGAC</td>
+<td>Aerofotografía A1997 (~1936)</td>
+<td>Restringido</td>
+<td>Variable</td>
+<td>Análisis retrogresivo</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="metodología" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="metodología"><span class="header-section-number">6</span> Metodología</h2>
+<p>La metodología integra tres etapas de procesamiento paralelas en dos plataformas: Google Earth Engine (API JavaScript) para el procesamiento satelital, y QGIS 3.x con GRASS GIS para el análisis espacial local. La integración final se realiza en QGIS mediante superposición de capas para identificar Regiones de Interés (ROIs) con potencial arqueológico.</p>
+<section id="modis-análisis-estacional" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="modis-análisis-estacional"><span class="header-section-number">6.1</span> MODIS — Análisis estacional</h3>
+<p>Se procesó la serie temporal MODIS NDVI/NDWI (2018–2023) en GEE calculando el promedio mensual sobre el polígono de estudio mediante <code>ee.ImageCollection</code> filtrada por <code>calendarRange</code> y reducida con <code>mean()</code>. El análisis confirmó enero-abril como el período de menor NDVI y mayor exposición del suelo, adaptando la metodología de <span class="citation" data-cites="Valente2024">Valente, Maset, y Iamoni (<a href="#ref-Valente2024" role="doc-biblioref">2024</a>)</span> al régimen bimodal del contexto andino colombiano.</p>
+</section>
+<section id="sentinel-2-procesamiento-multitemporal-e-índices" class="level3" data-number="6.2">
+<h3 data-number="6.2" class="anchored" data-anchor-id="sentinel-2-procesamiento-multitemporal-e-índices"><span class="header-section-number">6.2</span> Sentinel-2 — Procesamiento multitemporal e índices</h3>
+<p>Se utilizó la colección <code>COPERNICUS/S2_SR_HARMONIZED</code> filtrada a: (i) extensión del polígono de estudio, (ii) enero-abril 2018–2023, (iii) <code>CLOUDY_PIXEL_PERCENTAGE &lt; 20%</code>, con enmascaramiento adicional por banda QA60. Se calculó la mediana temporal por banda y sobre el composito se aplicaron cuatro índices:</p>
+<ul>
+<li><strong>NDVI</strong> = (B8−B4)/(B8+B4): detección de marcas de cultivo sobre restos enterrados.</li>
+<li><strong>IB<sub>4,B8</sub></strong> = B4/(B4−B8+0,0001): índice de <span class="citation" data-cites="Valente2024">Valente, Maset, y Iamoni (<a href="#ref-Valente2024" role="doc-biblioref">2024</a>)</span> con corrección de división por cero.</li>
+<li><strong>IB_SWIR</strong> = B11/(B11+B4+0,0001): adaptación con banda SWIR para penetrar la vegetación andina.</li>
+<li><strong>BSI</strong> = (B11+B4−B8−B2)/(B11+B4+B8+B2+0,0001): índice de suelo expuesto, el de mayor contraste en el área.</li>
+</ul>
+<p>La exportación se realizó con <code>Export.image.toDrive()</code> aplicando <code>.toFloat()</code> para resolver el error de incompatibilidad de tipos Float32/Float64.</p>
+</section>
+<section id="procesamiento-lidar" class="level3" data-number="6.3">
+<h3 data-number="6.3" class="anchored" data-anchor-id="procesamiento-lidar"><span class="header-section-number">6.3</span> Procesamiento LiDAR</h3>
+<p>El MDT (95 MB) fue recortado al polígono de estudio (13 MB) en QGIS. Se generaron tres hillshades desde azimuts 315°, 45° y 90° con Factor Z=2. La red de drenaje se derivó con <code>r.watershed</code> de GRASS GIS (threshold=500) y se vectorizó con <code>r.to.vect</code>, generando un buffer de 200 m como criterio de proximidad a fuentes de agua.</p>
+</section>
+<section id="georreferenciación-de-fotografías-aéreas" class="level3" data-number="6.4">
+<h3 data-number="6.4" class="anchored" data-anchor-id="georreferenciación-de-fotografías-aéreas"><span class="header-section-number">6.4</span> Georreferenciación de fotografías aéreas</h3>
+<p>Las fotografías del IGAC fueron georreferenciadas en QGIS mediante GCPs por comparación con cartografía catastral actual, aplicando transformación polinomial de segundo orden y verificando el RMSE.</p>
+</section>
+<section id="integración-final-clasificación-de-rois" class="level3" data-number="6.5">
+<h3 data-number="6.5" class="anchored" data-anchor-id="integración-final-clasificación-de-rois"><span class="header-section-number">6.5</span> Integración final — Clasificación de ROIs</h3>
+<p>La integración en QGIS superpone los productos de las tres fuentes con opacidades ajustadas (50-60%) sobre Google Satellite. Las ROIs se registran en una capa vectorial de puntos con atributos: ID_ROI, Fuente, Potencial (Alto/Medio/Bajo), Morfología y Observaciones. La clasificación de potencial se determina por la convergencia de evidencias entre fuentes.</p>
+</section>
+</section>
+<section id="referencias" class="level2 unnumbered" data-number="7">
+
+
+</section>
+
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">7 Referencias</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-Agapiou2020" class="csl-entry" role="listitem">
+Agapiou, Athos. 2020. <span>«Detecting Looting Activity through Earth Observation Multi-Temporal Analysis over the Archaeological Site of Apamea»</span>. <em>Journal of Computer Applications in Archaeology</em> 3 (1): 219-37.
+</div>
+<div id="ref-Cerda2008" class="csl-entry" role="listitem">
+Cerdá, Manuel. 2008. <span>«Técnicas de trabajo en arqueología industrial»</span>. En <em>Arqueología Industrial</em>, 122-26. PUV.
+</div>
+<div id="ref-Chad2019" class="csl-entry" role="listitem">
+Chad, Adcock. 2019. <span>«Economical Drone Mapping for Archaeology»</span>. <em>Journal of Archaeological Science: Reports</em> 24: 80-91.
+</div>
+<div id="ref-DelCairo2024" class="csl-entry" role="listitem">
+Del Cairo, Carlos, y Gabriela Caro. 2024. <span>«Informe de diagnóstico y prospección arqueológica. Resolución 0400 - Proyecto R0400A2024»</span>. Bogotá D.C.
+</div>
+<div id="ref-GonzalezRuibal2018" class="csl-entry" role="listitem">
+González-Ruibal, Alfredo, y Xurxo Ayán Vila. 2018. <em>Arqueología: Una introducción al estudio de la materialidad del pasado</em>. Alianza Editorial.
+</div>
+<div id="ref-Herndon2023" class="csl-entry" role="listitem">
+Herndon, Kelsey E. et&nbsp;al. 2023. <span>«Google Earth Engine for Archaeologists»</span>. <em>Journal of Archaeological Science Reports</em> 50: 104094.
+</div>
+<div id="ref-Rodriguez2011" class="csl-entry" role="listitem">
+Rodríguez, J. et&nbsp;al. 2011. <span>«Prospección arqueológica Hacienda El Carmen, Usme»</span>. Bogotá D.C.: Universidad Nacional de Colombia.
+</div>
+<div id="ref-Titolo2021" class="csl-entry" role="listitem">
+Titolo, Andrea. 2021. <span>«Use of Time-Series NDWI to Monitor Emerging Archaeological Sites»</span>. <em>Remote Sensing</em> 13 (4): 786.
+</div>
+<div id="ref-Valente2024" class="csl-entry" role="listitem">
+Valente, Riccardo, Eleonora Maset, y Marco Iamoni. 2024. <span>«Three Years of Google Earth Engine-Based Archaeological Surveys in Iraqi Kurdistan»</span>. <em>Remote Sensing</em> 16 (22): 4229. <a href="https://doi.org/10.3390/rs16224229">https://doi.org/10.3390/rs16224229</a>.
+</div>
+</div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiado");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiado");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
