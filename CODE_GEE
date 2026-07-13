@@ -1,0 +1,248 @@
+// ============================================================
+// PROYECTO: Identificación de potencial arqueológico - Usme
+// Autora: Gabriela Caro León - Maestría en Geomática
+// Universidad Nacional de Colombia
+// ============================================================
+
+// 1. ÁREA DE ESTUDIO
+var poligono = ee.FeatureCollection("projects/ee-gcarol-487502/assets/POLIGONO_GENERAL");
+Map.centerObject(poligono, 15);
+Map.addLayer(poligono, {color: 'black'}, 'Área de estudio');
+
+// ============================================================
+// 2. ANÁLISIS ESTACIONAL (MODIS) - identificar meses óptimos
+// ============================================================
+var ndviModis = ee.ImageCollection("MODIS/061/MOD13A2")
+  .filterDate('2018-01-01', '2023-12-31')
+  .filterBounds(poligono)
+  .select('NDVI');
+
+// Calcular NDVI promedio por mes para toda la serie
+var meses = ee.List.sequence(1, 12);
+
+var ndviPorMes = meses.map(function(mes) {
+  var col = ndviModis.filter(ee.Filter.calendarRange(mes, mes, 'month'));
+  var media = col.mean().multiply(0.0001); // factor de escala MODIS
+  var valor = media.reduceRegion({
+    reducer: ee.Reducer.mean(),
+    geometry: poligono,
+    scale: 500,
+    maxPixels: 1e9
+  });
+  return ee.Feature(null, {mes: mes, ndvi: valor.get('NDVI')});
+});
+
+print('NDVI mensual promedio (MODIS 2018-2023):', 
+      ee.FeatureCollection(ndviPorMes));
+
+// ============================================================
+// 3. SENTINEL-2 - PERÍODO SECO (mejor visibilidad del suelo)
+// ============================================================
+
+// --- 3a. Período seco 1: diciembre - febrero ---
+var s2_seco1 = ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+  .filterBounds(poligono)
+  .filter(ee.Filter.calendarRange(12, 2, 'month'))
+  .filterDate('2018-01-01', '2023-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20));
+
+print('Imágenes dic-feb:', s2_seco1.size());
+
+// --- 3b. Período seco 2: julio - agosto ---
+var s2_seco2 = ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+  .filterBounds(poligono)
+  .filter(ee.Filter.calendarRange(7, 8, 'month'))
+  .filterDate('2018-01-01', '2023-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20));
+
+print('Imágenes jul-ago:', s2_seco2.size());
+
+// --- 3c. Período original enero-abril (para comparar) ---
+var s2_original = ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+  .filterBounds(poligono)
+  .filter(ee.Filter.calendarRange(1, 4, 'month'))
+  .filterDate('2018-01-01', '2023-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 20));
+
+print('Imágenes ene-abr (original):', s2_original.size());
+
+// ============================================================
+// 4. IMÁGENES MEDIANAS POR PERÍODO
+// ============================================================
+var img_seco1  = s2_seco1.median().clip(poligono);
+var img_seco2  = s2_seco2.median().clip(poligono);
+var img_original = s2_original.median().clip(poligono);
+
+// ============================================================
+// 5. FUNCIÓN PARA CALCULAR ÍNDICES
+// ============================================================
+function calcularIndices(img) {
+
+  // NDVI: detecta crop marks (marcas de cultivo sobre restos enterrados)
+  var ndvi = img.normalizedDifference(['B8', 'B4']).rename('NDVI');
+
+  // IB4,B8 original del paper (Valente et al. 2024)
+  // con +0.0001 para evitar división por cero
+  var ib = img.expression(
+    'B4 / (B4 - B8 + 0.0001)', {
+      'B4': img.select('B4'),
+      'B8': img.select('B8')
+    }).rename('IB');
+
+  // IB con SWIR (B11) - penetra mejor vegetación baja andina
+  var ibSWIR = img.expression(
+    'B11 / (B11 + B4 + 0.0001)', {
+      'B11': img.select('B11'),
+      'B4':  img.select('B4')
+    }).rename('IB_SWIR');
+
+  // BSI (Bare Soil Index) - muy útil para detectar suelo expuesto
+  // BSI = (B11 + B4 - B8 - B2) / (B11 + B4 + B8 + B2)
+  var bsi = img.expression(
+    '(B11 + B4 - B8 - B2) / (B11 + B4 + B8 + B2 + 0.0001)', {
+      'B11': img.select('B11'),
+      'B4':  img.select('B4'),
+      'B8':  img.select('B8'),
+      'B2':  img.select('B2')
+    }).rename('BSI');
+
+  return ee.Image([ndvi, ib, ibSWIR, bsi]);
+}
+
+var indices_seco1   = calcularIndices(img_seco1);
+var indices_seco2   = calcularIndices(img_seco2);
+var indices_original = calcularIndices(img_original);
+
+// ============================================================
+// 6. VISUALIZACIÓN EN EL MAPA
+// ============================================================
+
+// Paletas de color
+var paleta_arqueologica = ['blue', 'white', 'red'];
+var paleta_ndvi         = ['brown', 'white', 'green'];
+var paleta_bsi          = ['blue', 'white', 'yellow', 'red'];
+
+// --- RGB verdadero (para referencia visual) ---
+var visRGB = {bands: ['B4', 'B3', 'B2'], min: 0, max: 3000};
+
+Map.addLayer(img_seco1,   visRGB, 'RGB dic-feb (seco 1)');
+Map.addLayer(img_seco2,   visRGB, 'RGB jul-ago (seco 2)', false);
+Map.addLayer(img_original, visRGB, 'RGB ene-abr (original)', false);
+
+// --- NDVI por período ---
+var visNDVI = {min: -0.2, max: 0.8, palette: paleta_ndvi};
+Map.addLayer(indices_seco1.select('NDVI'),    visNDVI, 'NDVI dic-feb',   false);
+Map.addLayer(indices_seco2.select('NDVI'),    visNDVI, 'NDVI jul-ago',   false);
+Map.addLayer(indices_original.select('NDVI'), visNDVI, 'NDVI ene-abr',   false);
+
+// --- Índice IB (Valente et al. 2024) ---
+var visIB = {min: -0.5, max: 0.5, palette: paleta_arqueologica};
+Map.addLayer(indices_seco1.select('IB'),    visIB, 'IB dic-feb',   false);
+Map.addLayer(indices_seco2.select('IB'),    visIB, 'IB jul-ago',   false);
+Map.addLayer(indices_original.select('IB'), visIB, 'IB ene-abr',   false);
+
+// --- IB con SWIR (adaptado para vegetación andina) ---
+var visIBSWIR = {min: 0.2, max: 0.8, palette: paleta_arqueologica};
+Map.addLayer(indices_seco1.select('IB_SWIR'),    visIBSWIR, 'IB_SWIR dic-feb');
+Map.addLayer(indices_seco2.select('IB_SWIR'),    visIBSWIR, 'IB_SWIR jul-ago',   false);
+Map.addLayer(indices_original.select('IB_SWIR'), visIBSWIR, 'IB_SWIR ene-abr',   false);
+
+// --- BSI (Bare Soil Index) - el más útil con vegetación densa ---
+var visBSI = {min: -0.3, max: 0.3, palette: paleta_bsi};
+Map.addLayer(indices_seco1.select('BSI'),    visBSI, 'BSI dic-feb');
+Map.addLayer(indices_seco2.select('BSI'),    visBSI, 'BSI jul-ago',   false);
+Map.addLayer(indices_original.select('BSI'), visBSI, 'BSI ene-abr',   false);
+
+// ============================================================
+// 7. ESTADÍSTICAS PARA CALIBRAR VISUALIZACIÓN
+// ============================================================
+var stats_seco1 = indices_seco1.reduceRegion({
+  reducer: ee.Reducer.percentile([2, 25, 50, 75, 98]),
+  geometry: poligono,
+  scale: 10,
+  maxPixels: 1e9
+});
+print('Percentiles índices dic-feb:', stats_seco1);
+
+var stats_seco2 = indices_seco2.reduceRegion({
+  reducer: ee.Reducer.percentile([2, 25, 50, 75, 98]),
+  geometry: poligono,
+  scale: 10,
+  maxPixels: 1e9
+});
+print('Percentiles índices jul-ago:', stats_seco2);
+
+// ============================================================
+// 8. EXPORTAR A GOOGLE DRIVE
+// ============================================================
+
+// Exportar el período que mejor funcione (ajusta 'seco1' o 'seco2')
+var mejorPeriodo     = img_original;   // enero-abril
+var mejorIndices     = indices_original;
+var nombrePeriodo    = 'eneabr';
+
+// RGB
+Export.image.toDrive({
+  image: mejorPeriodo.select(['B4', 'B3', 'B2']),
+  description: 'RGB_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'rgb_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
+
+// NDVI
+Export.image.toDrive({
+  image: mejorIndices.select('NDVI'),
+  description: 'NDVI_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'ndvi_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
+
+// IB (Valente et al. 2024)
+Export.image.toDrive({
+  image: mejorIndices.select('IB'),
+  description: 'IB_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'ib_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
+
+// IB_SWIR (adaptado vegetación andina)
+Export.image.toDrive({
+  image: mejorIndices.select('IB_SWIR'),
+  description: 'IBSWIR_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'ibswir_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
+
+// BSI (Bare Soil Index)
+Export.image.toDrive({
+  image: mejorIndices.select('BSI'),
+  description: 'BSI_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'bsi_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
+
+// Multiíndice (todos en una imagen para QGIS)- convertido a Float32
+Export.image.toDrive({
+  image: mejorIndices.toFloat(),
+  description: 'Indices_Usme_' + nombrePeriodo,
+  folder: 'GEE_Usme',
+  fileNamePrefix: 'indices_usme_' + nombrePeriodo,
+  region: poligono.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});
